@@ -59,7 +59,11 @@ poderia ficar em cache por até 15 min depois do boot. Com o IP sumidouro a resp
   use sempre `--profile pastoreio` (os scripts e o Terraform já travam isso).
 - O nome `origin.skillia.click` **já existe** na zona (A para um IP antigo). Não é usado aqui; o nome novo é
   `pg-origin.skillia.click`. Revise o antigo antes de apagar.
-- O plano gratuito do CloudFront aceita 5 roteamentos. Hoje há 4; o 5º é o `/__pg/*`.
+- O plano gratuito do CloudFront aceita 5 roteamentos **no total, contando o padrão** (a API recusa com
+  "More than 5 cache behaviors"). Eram 4 específicos + o padrão. Para abrir vaga ao `/__pg/*`, o
+  roteamento `/login` foi **removido em 02/12/2026**: ele era idêntico ao padrão nos 13 campos
+  (mesma origem e políticas), portanto sem efeito. Hoje: `/invite-covers/*`, `/offline-api/*`,
+  `/lista-presenca*`, `/__pg/*` + padrão. Para voltar ao estado anterior: `--stage restore` com o backup.
 - `update-origin.service` (na EC2) reescreve o origin a cada boot e **desfaria** o nome estável.
   Desative-o na virada: `sudo systemctl disable --now update-origin.service`.
 

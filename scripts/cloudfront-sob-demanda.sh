@@ -8,8 +8,9 @@
 #   1. Origin da EC2: troca o domínio (hoje o DNS público da instância, que muda a cada boot) por um
 #      nome estável (pg-origin.skillia.click) mantido pela Lambda, e encurta o tempo de espera
 #      de conexão (3 s, 2 tentativas) para falhar rápido quando a EC2 estiver desligada.
-#   2. Novo origin (Lambda) + roteamento /__pg/* (página "acordando", ligar, estado). É o 5º e
-#      último roteamento permitido pelo plano gratuito.
+#   2. Novo origin (Lambda) + roteamento /__pg/* (página "acordando", ligar, estado). O plano
+#      gratuito aceita 5 roteamentos NO TOTAL, contando o padrão; como já eram 5, o /login (idêntico
+#      ao padrão, portanto sem efeito) é removido para dar a vaga. Só se comprovadamente idêntico.
 #   3. Páginas de erro personalizadas para 502, 503 e 504: devolvem /__pg/waking com status 503,
 #      sem cache (assim que a EC2 volta, o acesso normal reaparece na hora).
 #
@@ -92,9 +93,27 @@ else
   if echo "$CURRENT" | jq -e --arg p "$ROUTE_PATTERN" '(.CacheBehaviors.Items // []) | map(.PathPattern) | index($p) != null' >/dev/null; then
     echo "Roteamento $ROUTE_PATTERN já existe. Nada a fazer (use --stage restore para desfazer)."; exit 0
   fi
-  BEHAVIORS=$(echo "$CURRENT" | jq '(.CacheBehaviors.Quantity // 0)')
-  if (( BEHAVIORS >= 5 )); then
-    echo "O plano gratuito aceita no máximo 5 roteamentos e já há $BEHAVIORS. Abortando." >&2; exit 1
+  # O plano gratuito aceita no máximo 5 roteamentos NO TOTAL, contando o roteamento padrão
+  # ("More than 5 cache behaviors" é recusado pela API). Hoje: 4 específicos + o padrão = 5.
+  # O /login é idêntico ao padrão (mesma origem e mesmas políticas): é um no-op e pode ser
+  # removido sem mudar nenhum comportamento. Só é removido se for COMPROVADAMENTE idêntico.
+  SPECIFIC=$(echo "$CURRENT" | jq '(.CacheBehaviors.Quantity // 0)')
+  LOGIN_STATE=$(echo "$CURRENT" | jq -r '
+    (.DefaultCacheBehavior) as $d
+    | ((.CacheBehaviors.Items // []) | map(select(.PathPattern == "/login")) | .[0]) as $l
+    | if $l == null then "absent"
+      elif ($l | del(.PathPattern)) == $d then "identical"
+      else "different" end')
+  DROP_LOGIN=false
+  AFTER=$(( SPECIFIC + 1 + 1 ))          # específicos + o novo + o padrão
+  if [[ "$LOGIN_STATE" == "identical" ]]; then
+    DROP_LOGIN=true; AFTER=$(( SPECIFIC - 1 + 1 + 1 ))
+    echo "Roteamento /login é idêntico ao padrão: será removido (sem mudança de comportamento) para liberar a vaga."
+  fi
+  if (( AFTER > 5 )); then
+    echo "O plano gratuito aceita no máximo 5 roteamentos (contando o padrão). Ficariam $AFTER. Abortando." >&2
+    echo "(/login: $LOGIN_STATE; só é removido automaticamente se for idêntico ao padrão)" >&2
+    exit 1
   fi
   EXISTING_ERRORS=$(echo "$CURRENT" | jq '(.CustomErrorResponses.Quantity // 0)')
   if (( EXISTING_ERRORS > 0 )); then
@@ -104,7 +123,7 @@ else
   NEW=$(echo "$CURRENT" | jq \
     --arg ec2 "$EC2_ORIGIN_ID" --arg stable "$STABLE_ORIGIN_DOMAIN" \
     --arg lid "$LAMBDA_ORIGIN_ID" --arg ldomain "$LAMBDA_DOMAIN" --arg loac "$LAMBDA_OAC_ID" \
-    --arg pattern "$ROUTE_PATTERN" --arg waking "$WAKING_PATH" \
+    --arg pattern "$ROUTE_PATTERN" --arg waking "$WAKING_PATH" --argjson drop_login "$DROP_LOGIN" \
     --arg cd "$CACHING_DISABLED" --arg orp "$ALL_VIEWER_EXCEPT_HOST" '
     # 1) origin da EC2: nome estável e falha rápida
     .Origins.Items |= map(
@@ -117,7 +136,7 @@ else
           OriginSslProtocols: {Quantity: 1, Items: ["TLSv1.2"]}, OriginReadTimeout: 30, OriginKeepaliveTimeout: 5},
         ConnectionAttempts: 3, ConnectionTimeout: 10, OriginShield: {Enabled: false}, OriginAccessControlId: $loac }]
     | .Origins.Quantity = (.Origins.Items | length)
-    | .CacheBehaviors.Items = ((.CacheBehaviors.Items // []) + [{
+    | .CacheBehaviors.Items = (((.CacheBehaviors.Items // []) | if $drop_login then map(select(.PathPattern != "/login")) else . end) + [{
         PathPattern: $pattern, TargetOriginId: $lid, ViewerProtocolPolicy: "redirect-to-https",
         AllowedMethods: {Quantity: 7, Items: ["HEAD","DELETE","POST","GET","OPTIONS","PUT","PATCH"], CachedMethods: {Quantity: 2, Items: ["HEAD","GET"]}},
         SmoothStreaming: false, Compress: true, LambdaFunctionAssociations: {Quantity: 0}, FunctionAssociations: {Quantity: 0},
