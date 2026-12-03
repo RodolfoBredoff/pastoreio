@@ -102,16 +102,28 @@ Tudo antes da etapa 5 é aditivo e reversível, e não muda o que os usuários v
    Na EC2: `sudo systemctl disable --now update-origin.service`.
 6. **Teste de ponta a ponta**: parar a EC2 pelo console, abrir pg.skillia.click e acompanhar a página "acordando" até o app.
 7. **Valer de verdade**: `sudo bash scripts/install-idle-shutdown.sh --live`.
-8. **Descontinuar o agendamento antigo** (EventBridge Scheduler): remover `stop-instances-pgs` (00:00) e
-   `stop-instances-pgs-2` (11:00). Manter **um** início diário (ex.: 08:15) só para os alertas das 08:20
-   rodarem na hora; o resto do tempo a máquina liga por demanda.
+8. **Agendamentos do EventBridge Scheduler** (feito em 02/12/2026): removidos `stop-instances-pgs`
+   (00:00) e `stop-instances-pgs-2` (11:00), porque o desligamento passou a ser do verificador de
+   ociosidade (um corte às 11:00 derrubaria quem estivesse usando). `start-instances-pgs` passou de
+   08:00 para **08:15** e é o **único** início agendado: liga a máquina para os alertas das 08:20 rodarem na
+   hora, e o verificador a desliga cerca de 10 min depois. Custo: ~12 min por dia (~US$ 0,16/mês).
+   Os agendamentos da outra EC2 (`pe-descalco`) não foram tocados. Backup em JSON dos três em
+   `~/.pastoreio/scheduler-backups/<data>/`.
+
+## Estado validado em produção (02/12/2026)
+| Fase | Resultado medido |
+|---|---|
+| EC2 parada → visita ao site | página "acordando" em menos de 1 s (HTTP 503) |
+| Visita → app de volta (Chrome real) | **76 s**, com 1 pedido de ligar |
+| DNS `pg-origin` | sumidouro `192.0.2.1` com a EC2 parada; IP real em ~17 s depois que ela liga |
+| Ociosidade → desligamento | ~10 min 50 s após o último acesso, com backup e sincronização antes |
 
 ## Reversão
 | Se… | Faça |
 |---|---|
 | Algo errado no CloudFront | `./scripts/cloudfront-sob-demanda.sh --stage restore --backup ~/.pastoreio/cloudfront-backups/<arquivo> --apply` (cada execução grava um backup) |
 | Desligando quando não deve | `sudo systemctl disable --now pastoreio-idle.timer` (ou reinstale com `--dry-run`) |
-| Quer voltar ao modelo antigo | restore do CloudFront + `sudo systemctl enable --now update-origin.service` + recriar os agendamentos |
+| Quer voltar ao modelo antigo | restore do CloudFront + `sudo systemctl enable --now update-origin.service` + recriar os agendamentos de parada a partir do backup JSON (`aws scheduler create-schedule --cli-input-json`, removendo `Arn`, `CreationDate`, `LastModificationDate`) + `sudo systemctl disable --now pastoreio-idle.timer` |
 | Remover a infra nova | `terraform -chdir=aws/terraform-sob-demanda destroy` (o registro `pg-origin` criado pela Lambda precisa ser apagado à mão) |
 
 ## Operação
