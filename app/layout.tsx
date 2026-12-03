@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google';
 import './globals.css';
 import { InstallPrompt } from '@/components/pwa/install-prompt';
 import { RegisterServiceWorker } from '@/components/pwa/register-service-worker';
+import { WakeOnDemand } from '@/components/system/wake-on-demand';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -45,6 +46,7 @@ export default function RootLayout({
         </div>
         <InstallPrompt />
         <RegisterServiceWorker />
+        <WakeOnDemand />
       </body>
     </html>
   );

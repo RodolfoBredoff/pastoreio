@@ -3,7 +3,7 @@
 # install-attendance-sync-timer.sh
 #
 # Rodar NA EC2 (como root/sudo). Instala um timer systemd que chama
-# POST /api/cron/sync-attendance-buffer 3 minutos após o boot e depois a cada
+# POST /api/cron/sync-attendance-buffer 30 segundos após o boot e depois a cada
 # 5 minutos, passando para o Postgres as confirmações recebidas pela Lambda
 # enquanto a instância estava desligada.
 #
@@ -52,7 +52,7 @@ cat > /etc/systemd/system/attendance-sync.timer <<'EOF'
 Description=Sync das confirmacoes offline no boot e a cada 5 minutos
 
 [Timer]
-OnBootSec=3min
+OnBootSec=30s
 OnUnitActiveSec=5min
 AccuracySec=30s
 

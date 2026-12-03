@@ -90,6 +90,16 @@ if [ "$ORIGIN_EXISTS" -eq 0 ]; then
   exit 1
 fi
 
+# EC2 sob demanda (docs/SOB_DEMANDA.md): se o origin já usa um nome estável (ex.: pg-origin.skillia.click,
+# mantido pela Lambda), este script NÃO pode sobrescrevê-lo com o DNS público da instância.
+CURRENT_DOMAIN=$(echo "$DIST_CONFIG" | jq -r --arg id "$CLOUDFRONT_ORIGIN_ID" '.Origins.Items[] | select(.Id == $id) | .DomainName')
+if [[ "$CURRENT_DOMAIN" != ec2-*.amazonaws.com ]]; then
+  echo "Origin usa nome estável ($CURRENT_DOMAIN): EC2 sob demanda ativa. CloudFront não será alterado."
+  echo "=========================================="
+  echo " $(date '+%Y-%m-%d %H:%M:%S') — Nada a fazer"
+  echo "=========================================="
+  exit 0
+fi
 # Substituir DomainName do origin específico
 UPDATED_CONFIG=$(echo "$DIST_CONFIG" | jq \
   --arg origin_id "$CLOUDFRONT_ORIGIN_ID" \

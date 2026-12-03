@@ -87,3 +87,6 @@ MELHORIAS_INTERATIVIDADE_CARDS.md
 CORRECOES_MODAIS_CARREGAMENTO.md
 docs/
 cloudfront-ips.txt
+aws/terraform-sob-demanda/lambda/dist/
+aws/terraform-sob-demanda/tfplan*
+aws/terraform-sob-demanda/.terraform/

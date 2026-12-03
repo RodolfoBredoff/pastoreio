@@ -62,6 +62,36 @@ jobs:
           curl -sS "https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb" -o "session-manager-plugin.deb"
           sudo dpkg -i session-manager-plugin.deb || sudo apt-get install -f -y
 
+      - name: Start EC2 if stopped (on-demand setup)
+        # A EC2 fica desligada quando ninguém usa (docs/SOB_DEMANDA.md). Liga antes de publicar e espera o SSM.
+        # Não falha o deploy se não houver permissão: segue como antes (e a verificação seguinte avisa).
+        run: |
+          INSTANCE_ID="${{ secrets.EC2_INSTANCE_ID }}"
+          REGION="${{ env.AWS_REGION }}"
+          STATE=$(aws ec2 describe-instances --instance-ids "$INSTANCE_ID" --region "$REGION" \
+            --query "Reservations[0].Instances[0].State.Name" --output text 2>/dev/null || echo unknown)
+          echo "Estado atual da EC2: $STATE"
+          if [ "$STATE" = "stopped" ]; then
+            if aws ec2 start-instances --instance-ids "$INSTANCE_ID" --region "$REGION" >/dev/null 2>&1; then
+              echo "EC2 ligando..."
+              aws ec2 wait instance-running --instance-ids "$INSTANCE_ID" --region "$REGION"
+            else
+              echo "::warning::Sem permissão para ligar a EC2 (ec2:StartInstances). Ligue manualmente e rode o deploy de novo."
+            fi
+          elif [ "$STATE" = "stopping" ]; then
+            echo "EC2 está desligando; aguardando parar para ligar de novo..."
+            aws ec2 wait instance-stopped --instance-ids "$INSTANCE_ID" --region "$REGION" || true
+            aws ec2 start-instances --instance-ids "$INSTANCE_ID" --region "$REGION" >/dev/null 2>&1 \
+              && aws ec2 wait instance-running --instance-ids "$INSTANCE_ID" --region "$REGION" \
+              || echo "::warning::Não foi possível ligar a EC2 automaticamente."
+          fi
+          # Espera o agente SSM ficar Online (até ~6 min)
+          for i in $(seq 1 36); do
+            PING=$(aws ssm describe-instance-information --filters "Key=InstanceIds,Values=$INSTANCE_ID" \
+              --region "$REGION" --query "InstanceInformationList[0].PingStatus" --output text 2>/dev/null || echo "None")
+            [ "$PING" = "Online" ] && { echo "SSM Online"; break; }
+            echo "Aguardando SSM... ($PING) $i/36"; sleep 10
+          done
       - name: Verify EC2 is registered with SSM
         run: |
           INSTANCE_ID="${{ secrets.EC2_INSTANCE_ID }}"
