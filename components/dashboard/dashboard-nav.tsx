@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { LinkButton } from '@/components/ui/link-button';
 import { PastoreioLogo } from '@/components/brand/PastoreioLogo';
-import { Home, Users, ClipboardCheck, Calendar, LogOut, TrendingUp, Settings, UserCircle, Bell } from 'lucide-react';
+import { Home, Users, ClipboardCheck, Calendar, LogOut, TrendingUp, Settings, UserCircle, Bell, Kanban } from 'lucide-react';
 import { logout } from '@/app/(dashboard)/actions';
 
 type DashboardNavProps = {
@@ -48,6 +48,10 @@ export function DashboardNav({ groupName, leaderDisplayName, role = 'leader' }: 
           <LinkButton href="/agenda" variant="ghost" className="w-full justify-start">
             {mounted ? <Calendar className="mr-2 h-4 w-4" /> : iconPlaceholder('mr-2 inline-block h-4 w-4')}
             Agenda
+          </LinkButton>
+          <LinkButton href="/visitantes" variant="ghost" className="w-full justify-start">
+            {mounted ? <Kanban className="mr-2 h-4 w-4" /> : iconPlaceholder('mr-2 inline-block h-4 w-4')}
+            Visitantes
           </LinkButton>
           <LinkButton href="/engajamento" variant="ghost" className="w-full justify-start">
             {mounted ? <TrendingUp className="mr-2 h-4 w-4" /> : iconPlaceholder('mr-2 inline-block h-4 w-4')}
@@ -92,6 +96,7 @@ export function DashboardNav({ groupName, leaderDisplayName, role = 'leader' }: 
             { href: '/pessoas', label: 'Pessoas', icon: <Users className="h-6 w-6 shrink-0" />, ph: 'h-6 w-6' },
             { href: '/chamada', label: 'Chamada', icon: <ClipboardCheck className="h-6 w-6 shrink-0" />, ph: 'h-6 w-6' },
             { href: '/agenda', label: 'Agenda', icon: <Calendar className="h-6 w-6 shrink-0" />, ph: 'h-6 w-6' },
+            { href: '/visitantes', label: 'Visitantes', icon: <Kanban className="h-6 w-6 shrink-0" />, ph: 'h-6 w-6' },
             { href: '/engajamento', label: 'Engaj.', icon: <TrendingUp className="h-6 w-6 shrink-0" />, ph: 'h-6 w-6' },
             { href: '/alertas', label: 'Alertas', icon: <Bell className="h-6 w-6 shrink-0" />, ph: 'h-6 w-6' },
             ...(!isSecretary ? [{ href: '/configuracoes', label: 'Grupo', icon: <Settings className="h-6 w-6 shrink-0" />, ph: 'h-6 w-6' }] : []),

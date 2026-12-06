@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { LinkButton } from '@/components/ui/link-button';
 import { PastoreioLogo } from '@/components/brand/PastoreioLogo';
-import { Home, Users, Group, LogOut, TrendingUp, Building2, UserCircle } from 'lucide-react';
+import { Home, Users, Group, LogOut, TrendingUp, Building2, UserCircle, Kanban } from 'lucide-react';
 import { logout } from '@/app/(dashboard)/actions';
 
 type CoordinatorNavProps = {
@@ -26,6 +26,7 @@ export function CoordinatorNav({ orgName, coordinatorName }: CoordinatorNavProps
     { href: '/org/dashboard', label: 'Dashboard', icon: <Home className="h-5 w-5" />, ph: 'h-5 w-5 inline-block' },
     { href: '/org/grupos', label: 'Grupos', icon: <Group className="h-5 w-5" />, ph: 'h-5 w-5 inline-block' },
     { href: '/org/lideres', label: 'Líderes', icon: <Users className="h-5 w-5" />, ph: 'h-5 w-5 inline-block' },
+    { href: '/org/visitantes', label: 'Visitantes', icon: <Kanban className="h-5 w-5" />, ph: 'h-5 w-5 inline-block' },
     { href: '/org/engajamento', label: 'Engajamento', icon: <TrendingUp className="h-5 w-5" />, ph: 'h-5 w-5 inline-block' },
   ];
 
@@ -73,6 +74,7 @@ export function CoordinatorNav({ orgName, coordinatorName }: CoordinatorNavProps
             { href: '/org/dashboard', label: 'Início', icon: <Home className="h-5 w-5 shrink-0" /> },
             { href: '/org/grupos', label: 'Grupos', icon: <Group className="h-5 w-5 shrink-0" /> },
             { href: '/org/lideres', label: 'Líderes', icon: <Users className="h-5 w-5 shrink-0" /> },
+            { href: '/org/visitantes', label: 'Visit.', icon: <Kanban className="h-5 w-5 shrink-0" /> },
             { href: '/org/engajamento', label: 'Engaj.', icon: <TrendingUp className="h-5 w-5 shrink-0" /> },
             { href: '/org/conta', label: 'Conta', icon: <UserCircle className="h-5 w-5 shrink-0" /> },
           ].map(({ href, label, icon }) => (

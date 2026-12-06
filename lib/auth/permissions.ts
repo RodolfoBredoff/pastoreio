@@ -33,5 +33,10 @@ export function canManageOrganization(role: LeaderRole | string): boolean {
   return role === 'coordinator';
 }
 
+/** Criar/editar workflows e etapas do módulo Visitantes (nível organização). */
+export function canConfigureVisitorWorkflows(role: LeaderRole | string): boolean {
+  return role === 'coordinator';
+}
+
 export const SECRETARY_FORBIDDEN_MESSAGE =
   'Você não tem permissão para executar esta ação.';
