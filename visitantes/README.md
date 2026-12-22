@@ -9,8 +9,22 @@ Portal estático (`web`), API serverless (`api`), funções puras compartilhadas
 | `npm test` | `vitest run` em todos os workspaces |
 | `npm run build` | Lambda em `api/dist/handler.mjs` e portal em `web/dist/` |
 | `node --test infra/functions/spa-fallback.test.mjs` | Testes da CloudFront Function |
+| `node web/scripts/check-layout.mjs <url> [opções]` | Conferência opcional de layout num Chrome de verdade (ver abaixo) |
 
 Mais detalhes em `api/README.md` e `infra/README.md`.
+
+### Conferência de layout (opcional)
+
+O jsdom dos testes não calcula layout. `web/scripts/check-layout.mjs` abre o portal no Chrome com o Puppeteer, a 360×740 com emulação de celular e a 1366×768, e reprova se a página rolar na horizontal (`scrollWidth` maior que a janela), se um diálogo sair da janela, se o menu inferior não aparecer abaixo de 1024 px ou se o console tiver erro de JavaScript ou violação de CSP. Não roda no `npm test` nem no CI, e o Puppeteer não é dependência do repositório:
+
+```sh
+cd "$(mktemp -d)" && npm i puppeteer
+CHECK_LAYOUT_EMAIL=... CHECK_LAYOUT_PASSWORD=... \
+  node <repo>/visitantes/web/scripts/check-layout.mjs https://visitantes.skillia.click \
+  --path / --path /relatorios --open "Novo visitante" --shots ./capturas
+```
+
+Sem as variáveis de login, confere só as páginas públicas (padrão: `/login`). As opções estão no cabeçalho do script. Use uma conta de teste: o script só abre páginas e diálogos (e fecha com Esc), mas o login cria uma sessão e atualiza o último acesso da conta.
 
 ## Deploy
 

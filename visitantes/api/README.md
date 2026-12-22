@@ -10,6 +10,7 @@ API_Visitantes: a Lambda atrás do API Gateway HTTP API, gravando no Aurora DSQL
 | `npm run db:migrate -w @visitantes/api` | Migrations no cluster (ver o cabeçalho de `src/db/migrate.ts`) |
 | `npm run db:validate-api -w @visitantes/api` | Valida no cluster real o SQL e a concorrência da API, com dados de rascunho apagados no fim (ver o cabeçalho de `src/db/validate-api-sql.ts`) |
 | `npm run org:create -w @visitantes/api -- ...` | Cria uma Organização e o primeiro Gestor (`src/cli/create-org.ts`) |
+| `npm run org:cleanup -w @visitantes/api -- --org <uuid> --confirm-name "__smoke__<id>" [--dry-run]` | Apaga todas as linhas de uma Organização de teste do smoke test; recusa qualquer nome que não comece com `__smoke__` (ver o cabeçalho de `src/cli/cleanup-org.ts`) |
 
 ## create-org (Req. 2.1)
 

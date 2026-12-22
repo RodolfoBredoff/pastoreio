@@ -906,6 +906,11 @@
         "executionId": "27705cb1-d36c-4e0a-a705-69a1025cfc2b",
         "chatSessionId": "sess_20d1d5ef-3b87-400c-bc0b-1974e54de0cf",
         "timestamp": 1797950724069
+      },
+      {
+        "executionId": "27705cb1-d36c-4e0a-a705-69a1025cfc2b",
+        "chatSessionId": "sess_20d1d5ef-3b87-400c-bc0b-1974e54de0cf",
+        "timestamp": 1797951847403
       }
     ],
     "20.3 Rodar os smoke tests no ambiente publicado": [
@@ -913,6 +918,11 @@
         "executionId": "0ddc5937-c0ef-433a-99f7-477530850055",
         "chatSessionId": "sess_20d1d5ef-3b87-400c-bc0b-1974e54de0cf",
         "timestamp": 1797895910019
+      },
+      {
+        "executionId": "27705cb1-d36c-4e0a-a705-69a1025cfc2b",
+        "chatSessionId": "sess_20d1d5ef-3b87-400c-bc0b-1974e54de0cf",
+        "timestamp": 1797951891659
       }
     ],
     "21.1 Criar `migration/src/export-v1.sh`": [

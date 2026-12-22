@@ -11,6 +11,7 @@
     "db:validate": "node src/db/validate-dsql.ts",
     "db:validate-api": "esbuild src/db/validate-api-sql.ts --bundle --platform=node --target=node24 --format=esm --external:pg-native --define:import.meta.main=false \"--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --log-level=warning --outfile=dist/db/validate-api-sql.mjs && node dist/db/validate-api-sql.mjs",
     "org:create": "esbuild src/cli/create-org.ts --bundle --platform=node --target=node24 --format=esm --external:pg-native \"--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --log-level=warning --outfile=dist/cli/create-org.mjs && node dist/cli/create-org.mjs",
+    "org:cleanup": "esbuild src/cli/cleanup-org.ts --bundle --platform=node --target=node24 --format=esm --external:pg-native \"--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --log-level=warning --outfile=dist/cli/cleanup-org.mjs && node dist/cli/cleanup-org.mjs",
     "build": "esbuild src/handler.ts --bundle --platform=node --target=node24 --format=esm --external:pg-native \"--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --outfile=dist/handler.mjs"
   },
   "dependencies": {

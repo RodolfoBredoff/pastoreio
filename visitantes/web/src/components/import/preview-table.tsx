@@ -110,7 +110,8 @@ export function PreviewTable({ preview, lines }: { preview: PreviewJson; lines: 
         </p>
       ) : (
         <>
-          <div className="hidden overflow-x-auto rounded-lg border sm:block">
+          {/* `relative`: o `<caption>` `sr-only` (position: absolute) fica dentro do recorte do contêiner. */}
+          <div className="relative hidden overflow-x-auto rounded-lg border sm:block">
             <table className="w-full text-sm">
               <caption className="sr-only">Linhas da planilha com a situação de cada uma</caption>
               <thead className="bg-muted/50 text-left text-xs text-muted-foreground">

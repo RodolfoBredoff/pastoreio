@@ -98,8 +98,12 @@ export function BoardColumns({
     if (ok) onMove(visitorId, stageId);
   };
 
+  // `relative` no contêiner que rola: os `sr-only` (position: absolute) da contagem e do card são
+  // posicionados em relação ao ancestral posicionado mais próximo. Sem um aqui, o recorte do
+  // `overflow-x-auto` não vale para eles e eles alargam a página (rolagem horizontal no celular e no
+  // desktop, e diálogos centralizados fora da tela no celular).
   return (
-    <div className="overflow-x-auto pb-3">
+    <div className="relative overflow-x-auto pb-3">
       <div className="flex w-max gap-3">
         {stages.map((stage, index) => {
           const headingId = `${baseId}-etapa-${index}`;

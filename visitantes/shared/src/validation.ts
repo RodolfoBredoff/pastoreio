@@ -34,6 +34,13 @@ import { isCalendarDate, PERIOD_MAX_YEAR, PERIOD_MIN_YEAR, type PeriodPreset } f
 import type { NoteChannel, StageKind } from './types';
 import type { UserStatus } from './users';
 
+// Sem o JIT do zod 4. Ele testa `new Function("")` na primeira montagem de um `z.object`; a CSP do
+// portal (`default-src 'self'`, sem 'unsafe-eval') bloqueia o teste e o navegador registra uma
+// violação de CSP no console a cada carga, mesmo com o erro capturado pelo zod. A configuração é
+// global e é lida quando cada esquema é criado, por isso fica antes de todos os esquemas abaixo.
+// Vale para o portal e para a API, que importam os esquemas daqui.
+z.config({ jitless: true });
+
 export const LIMITS = {
   visitorName: 255,
   organizationName: 120,

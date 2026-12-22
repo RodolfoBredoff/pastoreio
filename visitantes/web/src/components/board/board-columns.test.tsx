@@ -66,4 +66,12 @@ describe('BoardColumns', () => {
     expect(region).toHaveClass('w-[280px]', 'shrink-0');
     expect(region.parentElement?.parentElement).toHaveClass('overflow-x-auto');
   });
+  it('o contêiner que rola é posicionado, para os sr-only (absolute) ficarem dentro do recorte', () => {
+    // O jsdom não faz layout; a conferência real da largura da página é scripts/check-layout.mjs.
+    renderColumns();
+    const scroller = screen.getByRole('region', { name: 'Primeira visita' }).parentElement?.parentElement;
+    expect(scroller).toHaveClass('overflow-x-auto', 'relative');
+    const srOnly = scroller?.querySelectorAll('.sr-only') ?? [];
+    expect(srOnly.length).toBeGreaterThan(0);
+  });
 });

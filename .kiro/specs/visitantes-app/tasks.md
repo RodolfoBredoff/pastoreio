@@ -337,10 +337,10 @@ Implementação em TypeScript, na pasta `visitantes/` (workspaces `shared`, `api
     - Passos: `npm ci`, typecheck, testes, build, `gitleaks`
     - Só no `main`: migrations, atualização da Lambda, envio ao S3 com cache por tipo de arquivo, invalidação e smoke test (`/api/health` responde 200, `/api/me` responde 401)
     - _Requirements: 1.1, 1.2, 16.7_
-  - [-] 20.2 Fazer o primeiro deploy (só com aprovação do usuário)
+  - [x] 20.2 Fazer o primeiro deploy (só com aprovação do usuário)
     - `terraform apply` da borda e da API, push e criação da organização e do primeiro Gestor com `create-org`
     - _Requirements: 1.1, 1.3, 2.1_
-  - [~] 20.3 Rodar os smoke tests no ambiente publicado
+  - [-] 20.3 Rodar os smoke tests no ambiente publicado
     - HTTPS no subdomínio; login e quadro com a EC2 do Pastoreio desligada
     - Chamada direta ao API Gateway sem o cabeçalho secreto responde 403; página a 360 px no Puppeteer
     - Restauração de teste do backup em um cluster temporário
