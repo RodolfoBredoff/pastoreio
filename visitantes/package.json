@@ -1,0 +1,24 @@
+{
+  "name": "visitantes",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Sistema_Visitantes: portal estático, API serverless e ferramenta de migração",
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "api",
+    "web",
+    "migration"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces",
+    "build": "npm run build --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "fast-check": "5.0.1",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

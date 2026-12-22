@@ -1,0 +1,398 @@
+# CI/CD do Sistema_Visitantes (pasta visitantes/). Ver visitantes/README.md, seção "Deploy".
+#
+# - Push (qualquer branch) e PR que mexem em visitantes/** ou neste arquivo: job "check", com npm ci,
+#   typecheck, testes, build, testes da CloudFront Function e gitleaks.
+# - Só no push para o main, depois do check:
+#     "migrate": migrations do DSQL, com a role que só tem dsql:DbConnectAdmin;
+#     "deploy":  Lambda, portal no S3, invalidação do CloudFront e smoke test, com a role que só
+#                tem S3, CloudFront e Lambda. Publica exatamente os arquivos que o check testou.
+#
+# As duas roles só aceitam o claim sub "repo:RodolfoBredoff/pastoreio:ref:refs/heads/main". Não
+# ponha "environment:" nos jobs migrate e deploy: ele troca o sub para "...:environment:<nome>" e a
+# AWS recusa o AssumeRoleWithWebIdentity.
+#
+# Nenhum segredo: as credenciais vêm do OIDC e o resto são variáveis do repositório (vars.*).
+name: Visitantes
+
+on:
+  push:
+    # Sem "branches", um push de tag dispararia o workflow sempre (o filtro de paths não vale para tags)
+    branches: ['**']
+    paths:
+      - 'visitantes/**'
+      - '.github/workflows/visitantes.yml'
+  pull_request:
+    paths:
+      - 'visitantes/**'
+      - '.github/workflows/visitantes.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Uma execução por ref. Em branches e PRs, um push novo cancela a execução anterior. No main nunca
+# cancela: as execuções ficam em fila e a mais nova pendente substitui as outras pendentes.
+concurrency:
+  group: visitantes-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  AWS_REGION: us-east-1
+  NODE_VERSION: '24' # o mesmo major do runtime nodejs24.x da Lambda
+
+jobs:
+  check:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: visitantes
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Histórico completo: o gitleaks varre todos os commits que tocaram o Sistema_Visitantes
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Varredura de segredos (gitleaks)
+        working-directory: .
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          # sha256 de gitleaks_8.30.1_linux_x64.tar.gz, igual ao gitleaks_8.30.1_checksums.txt da release
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/gitleaks"
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          mkdir -p "$dir"
+          curl -sSfL --retry 3 -o "$dir/$tarball" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${tarball}"
+          echo "${GITLEAKS_SHA256}  $dir/$tarball" | sha256sum --check --strict
+          tar -xzf "$dir/$tarball" -C "$dir" gitleaks
+          "$dir/gitleaks" version
+
+          # Todos os commits do HEAD que tocaram o Sistema_Visitantes. O resto do repositório (Pastoreio)
+          # fica de fora: o histórico dele tem achados antigos que não são deste sistema.
+          # --full-history --diff-filter=tuxdb é o que o gitleaks usa quando não recebe --log-opts.
+          # visitantes/.gitleaks.toml: regras padrão mais os valores falsos dos testes.
+          status=0
+          "$dir/gitleaks" git . \
+            --config visitantes/.gitleaks.toml \
+            --log-opts="--full-history --diff-filter=tuxdb HEAD -- visitantes .github/workflows/visitantes.yml" \
+            --redact --no-banner \
+            --report-format json --report-path "$dir/report.json" || status=$?
+          if [ "$status" -ne 0 ]; then
+            # Só regra, arquivo, linha e fingerprint: o log é público e não mostra nem o trecho redigido.
+            # Falso positivo: comentário "gitleaks:allow" na linha ou o fingerprint em .gitleaksignore (raiz).
+            if [ -s "$dir/report.json" ]; then
+              jq -r '.[] | "::error file=\(.File),line=\(.StartLine)::gitleaks \(.RuleID) (fingerprint \(.Fingerprint))"' "$dir/report.json"
+            fi
+            exit "$status"
+          fi
+
+      - name: Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: visitantes/package-lock.json
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Testes
+        run: npm test
+
+      - name: Build (Lambda e portal)
+        run: npm run build
+
+      - name: Testes da CloudFront Function
+        run: node --test infra/functions/spa-fallback.test.mjs
+
+      - name: Guardar o pacote da Lambda
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visitantes-api
+          path: visitantes/api/dist/handler.mjs
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Guardar o portal
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visitantes-web
+          path: visitantes/web/dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  migrate:
+    name: Migrations do DSQL
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: visitantes-deploy
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: visitantes
+    env:
+      VISITANTES_AWS_ACCOUNT_ID: ${{ vars.VISITANTES_AWS_ACCOUNT_ID }}
+      VISITANTES_MIGRATE_ROLE_ARN: ${{ vars.VISITANTES_MIGRATE_ROLE_ARN }}
+      VISITANTES_DSQL_ENDPOINT: ${{ vars.VISITANTES_DSQL_ENDPOINT }}
+    steps:
+      - name: Conferir as variáveis do repositório
+        working-directory: .
+        run: |
+          missing=0
+          for name in VISITANTES_AWS_ACCOUNT_ID VISITANTES_MIGRATE_ROLE_ARN VISITANTES_DSQL_ENDPOINT; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Variável do repositório $name não definida (Settings > Secrets and variables > Actions > Variables). Ver visitantes/README.md, seção Deploy."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: visitantes/package-lock.json
+
+      # Antes das credenciais: os scripts de instalação dos pacotes não veem a role de admin do banco
+      - name: npm ci
+        run: npm ci
+
+      - name: Credenciais da AWS (role de migrations)
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.VISITANTES_MIGRATE_ROLE_ARN }}
+          role-session-name: visitantes-migrate-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: ${{ vars.VISITANTES_AWS_ACCOUNT_ID }}
+
+      # Idempotente: pula o que já está em schema_migrations. A espera por um CREATE INDEX ASYNC pode
+      # demorar, daí o timeout próprio. As migrations rodam com o código antigo ainda no ar.
+      - name: Aplicar as migrations
+        timeout-minutes: 15
+        env:
+          DSQL_ENDPOINT: ${{ vars.VISITANTES_DSQL_ENDPOINT }}
+        run: npm run db:migrate -w @visitantes/api
+
+  deploy:
+    name: Deploy (Lambda, S3, CloudFront)
+    needs: [check, migrate]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: visitantes-deploy
+      cancel-in-progress: false
+    env:
+      VISITANTES_AWS_ACCOUNT_ID: ${{ vars.VISITANTES_AWS_ACCOUNT_ID }}
+      VISITANTES_DEPLOY_ROLE_ARN: ${{ vars.VISITANTES_DEPLOY_ROLE_ARN }}
+      VISITANTES_LAMBDA_FUNCTION: ${{ vars.VISITANTES_LAMBDA_FUNCTION }}
+      VISITANTES_WEB_BUCKET: ${{ vars.VISITANTES_WEB_BUCKET }}
+      VISITANTES_CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.VISITANTES_CLOUDFRONT_DISTRIBUTION_ID }}
+      VISITANTES_SITE_URL: ${{ vars.VISITANTES_SITE_URL }}
+    steps:
+      - name: Conferir as variáveis do repositório
+        run: |
+          missing=0
+          for name in VISITANTES_AWS_ACCOUNT_ID VISITANTES_DEPLOY_ROLE_ARN VISITANTES_LAMBDA_FUNCTION \
+                      VISITANTES_WEB_BUCKET VISITANTES_CLOUDFRONT_DISTRIBUTION_ID VISITANTES_SITE_URL; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Variável do repositório $name não definida (Settings > Secrets and variables > Actions > Variables). Ver visitantes/README.md, seção Deploy."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Baixar o pacote da Lambda
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: visitantes-api
+          path: artifacts/api
+
+      - name: Baixar o portal
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: visitantes-web
+          path: artifacts/web
+
+      - name: Credenciais da AWS (role de deploy)
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.VISITANTES_DEPLOY_ROLE_ARN }}
+          role-session-name: visitantes-deploy-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: ${{ vars.VISITANTES_AWS_ACCOUNT_ID }}
+
+      # Primeiro a API: o portal novo pode depender de rotas novas, e o portal antigo continua
+      # funcionando com a API nova.
+      - name: Atualizar a Lambda
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          test -s artifacts/api/handler.mjs
+          zip_path="$RUNNER_TEMP/visitantes-api.zip"
+          rm -f "$zip_path"
+          # handler.mjs na raiz do zip: o handler configurado no Terraform é handler.handler
+          (cd artifacts/api && zip -X -q "$zip_path" handler.mjs)
+          unzip -l "$zip_path"
+          expected_sha="$(openssl dgst -sha256 -binary "$zip_path" | base64)"
+
+          # Espera uma atualização em andamento (por exemplo, um terraform apply) para não receber
+          # ResourceConflictException
+          aws lambda wait function-updated-v2 --function-name "$VISITANTES_LAMBDA_FUNCTION"
+          deployed_sha="$(aws lambda update-function-code \
+            --function-name "$VISITANTES_LAMBDA_FUNCTION" \
+            --zip-file "fileb://$zip_path" \
+            --query CodeSha256 --output text)"
+          if [ "$deployed_sha" != "$expected_sha" ]; then
+            echo "::error::A Lambda recebeu CodeSha256 $deployed_sha, mas o zip enviado tem $expected_sha."
+            exit 1
+          fi
+          aws lambda wait function-updated-v2 --function-name "$VISITANTES_LAMBDA_FUNCTION"
+          read -r state update_status < <(aws lambda get-function-configuration \
+            --function-name "$VISITANTES_LAMBDA_FUNCTION" \
+            --query '[State, LastUpdateStatus]' --output text)
+          echo "Lambda $VISITANTES_LAMBDA_FUNCTION: State=$state LastUpdateStatus=$update_status CodeSha256=$deployed_sha"
+          if [ "$state" != "Active" ] || [ "$update_status" != "Successful" ]; then
+            echo "::error::A Lambda não ficou Active/Successful depois da atualização."
+            exit 1
+          fi
+
+      # Ordem: assets com hash, outros arquivos, index.html por último. Assim um navegador nunca recebe
+      # um index.html que aponta para assets que ainda não estão no bucket.
+      # Os assets antigos ficam no bucket (sem --delete em assets/): uma aba aberta com o index.html
+      # anterior ainda carrega as páginas sob demanda (chunks do Vite) depois do deploy.
+      - name: Enviar o portal ao S3
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          src=artifacts/web
+          dest="s3://$VISITANTES_WEB_BUCKET"
+          test -s "$src/index.html"
+
+          # 1. Assets com hash no nome: o conteúdo de um nome nunca muda
+          if [ -d "$src/assets" ]; then
+            aws s3 sync "$src/assets" "$dest/assets" --no-progress \
+              --cache-control "public, max-age=31536000, immutable"
+          fi
+
+          # 2. Arquivos sem hash (favicon.svg e o resto de web/public), menos o index.html
+          aws s3 sync "$src" "$dest" --no-progress \
+            --exclude "assets/*" --exclude "index.html" \
+            --cache-control "no-cache"
+
+          # 3. index.html por último
+          aws s3 cp "$src/index.html" "$dest/index.html" --no-progress \
+            --cache-control "no-cache" --content-type "text/html; charset=utf-8"
+
+          # 4. Apaga da raiz o que saiu do build. Não toca em assets/ nem no index.html. O
+          #    --cache-control vale para o caso raro de o sync reenviar algum arquivo aqui.
+          aws s3 sync "$src" "$dest" --no-progress --delete \
+            --exclude "assets/*" --exclude "index.html" \
+            --cache-control "no-cache"
+
+      # As rotas da SPA são reescritas para /index.html pela CloudFront Function antes do cache, então
+      # invalidar /index.html cobre todas. Os assets com hash não precisam de invalidação.
+      - name: Invalidar o CloudFront
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(cd artifacts/web && find . -type f ! -path './assets/*' | sed 's|^\.||' | sort)
+          paths=("/" "${files[@]}")
+          echo "Invalidando: ${paths[*]}"
+          invalidation_id="$(aws cloudfront create-invalidation \
+            --distribution-id "$VISITANTES_CLOUDFRONT_DISTRIBUTION_ID" \
+            --paths "${paths[@]}" \
+            --query Invalidation.Id --output text)"
+          echo "Invalidação $invalidation_id criada; aguardando terminar"
+          aws cloudfront wait invalidation-completed \
+            --distribution-id "$VISITANTES_CLOUDFRONT_DISTRIBUTION_ID" --id "$invalidation_id"
+
+      # Pelo domínio público, ou seja, pelo CloudFront (que manda o X-Origin-Verify). Repete por até
+      # 1 minuto. Se falhar, o código novo já está no ar: ver "Se o deploy falhar" no README.
+      - name: Smoke test
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          base="${VISITANTES_SITE_URL%/}"
+          tmp="$(mktemp -d)"
+
+          # Imprime "<status> <content-type>" de um GET; 000 se não houver resposta
+          fetch() {
+            local out
+            out="$(curl -sS -o "$2" -w '%{http_code} %{content_type}' --max-time 10 "$base$1" 2>/dev/null)" || true
+            echo "${out:-000 -}"
+          }
+
+          checks() {
+            local fail=0 code ctype asset
+            read -r code ctype < <(fetch /api/health "$tmp/health")
+            if [ "$code" = "200" ] && grep -q '"ok":true' "$tmp/health"; then
+              echo "ok    GET /api/health -> $code"
+            else
+              echo "falha GET /api/health -> $code (esperado 200 com {\"ok\":true})"; fail=1
+            fi
+
+            read -r code ctype < <(fetch /api/me "$tmp/me")
+            if [ "$code" = "401" ]; then
+              echo "ok    GET /api/me sem cookie -> $code"
+            else
+              echo "falha GET /api/me sem cookie -> $code (esperado 401)"; fail=1
+            fi
+
+            read -r code ctype < <(fetch / "$tmp/index.html")
+            if [ "$code" = "200" ] && [[ "$ctype" == text/html* ]]; then
+              echo "ok    GET / -> $code $ctype"
+              # O script principal citado no index.html precisa existir (ordem do envio ao S3)
+              asset="$(grep -o -E '/assets/[^"]+\.js' "$tmp/index.html" | head -n 1)" || true
+              if [ -z "$asset" ]; then
+                echo "falha o index.html não cita nenhum /assets/*.js"; fail=1
+              else
+                read -r code ctype < <(fetch "$asset" "$tmp/asset.js")
+                if [ "$code" = "200" ] && [[ "$ctype" == *javascript* ]]; then
+                  echo "ok    GET $asset -> $code $ctype"
+                else
+                  echo "falha GET $asset -> $code $ctype (esperado 200 JavaScript)"; fail=1
+                fi
+              fi
+            else
+              echo "falha GET / -> $code $ctype (esperado 200 text/html)"; fail=1
+            fi
+            return "$fail"
+          }
+
+          for attempt in $(seq 1 12); do
+            echo "Tentativa $attempt/12 em $base"
+            if checks; then
+              echo "Smoke test ok"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Smoke test falhou depois de 1 minuto em $base."
+          exit 1

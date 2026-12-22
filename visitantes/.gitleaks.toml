@@ -1,0 +1,20 @@
+# Configuração do gitleaks do Sistema_Visitantes, usada pelo job "check" de
+# .github/workflows/visitantes.yml (--config visitantes/.gitleaks.toml).
+# Regras padrão do gitleaks, mais uma exceção estreita para valores falsos dos testes.
+
+[extend]
+useDefault = true
+
+# O achado só é ignorado quando o arquivo é de teste E o valor encontrado é exatamente um destes. O
+# mesmo valor fora de um teste, ou outro valor no mesmo teste, continua sendo apontado.
+# Para um falso positivo novo: acrescente o valor exato (nunca um padrão amplo) ou ponha o comentário
+# "gitleaks:allow" na linha.
+[[allowlists]]
+description = "Valores falsos dos testes do Sistema_Visitantes"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^visitantes/.+\.test\.(ts|tsx|mjs)$''']
+regexes = [
+  '''^senha-correta-123$''',
+  '''^Ab3_-xYz0123456789abcdefghijklmnopqrstuvwxy$''',
+]

@@ -1,0 +1,28 @@
+{
+  "name": "@visitantes/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "API_Visitantes: Lambda Node.js atrás do API Gateway HTTP API, gravando no Aurora DSQL",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "db:migrate": "node src/db/migrate.ts",
+    "db:validate": "node src/db/validate-dsql.ts",
+    "db:validate-api": "esbuild src/db/validate-api-sql.ts --bundle --platform=node --target=node24 --format=esm --external:pg-native --define:import.meta.main=false \"--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --log-level=warning --outfile=dist/db/validate-api-sql.mjs && node dist/db/validate-api-sql.mjs",
+    "org:create": "esbuild src/cli/create-org.ts --bundle --platform=node --target=node24 --format=esm --external:pg-native \"--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --log-level=warning --outfile=dist/cli/create-org.mjs && node dist/cli/create-org.mjs",
+    "build": "esbuild src/handler.ts --bundle --platform=node --target=node24 --format=esm --external:pg-native \"--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --outfile=dist/handler.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-sesv2": "3.1195.0",
+    "@aws-sdk/client-ssm": "3.1195.0",
+    "@aws-sdk/dsql-signer": "3.1195.0",
+    "@visitantes/shared": "0.0.0",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@types/pg": "8.23.1",
+    "esbuild": "0.28.2"
+  }
+}

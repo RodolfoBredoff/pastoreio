@@ -1,0 +1,14 @@
+# Estado local (contém o origin-verify-secret) e artefatos do Terraform: nunca commitar
+.terraform/
+.terraform.tfstate.lock.info
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+tfplan*
+*.tfplan
+# Pacote provisório da Lambda, gerado no plan (api.tf)
+.build/
+crash.log
+crash.*.log
+# O .terraform.lock.hcl deve ser commitado (fixa as versões dos providers)

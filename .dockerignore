@@ -53,3 +53,5 @@ logs
 # Misc
 .cache
 .turbo
+# Sistema de visitantes (projeto separado, deploy próprio)
+visitantes

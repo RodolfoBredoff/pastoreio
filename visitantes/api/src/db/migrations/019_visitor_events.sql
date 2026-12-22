@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS visitor_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  organization_id uuid NOT NULL,
+  visitor_id uuid NOT NULL,
+  type varchar(20) NOT NULL CHECK (type IN ('created', 'moved', 'edited', 'responsible_changed', 'note_edited')),
+  origin varchar(10) NOT NULL DEFAULT 'manual' CHECK (origin IN ('manual', 'importacao', 'migracao')),
+  from_stage_id uuid,
+  to_stage_id uuid,
+  from_stage_name varchar(60),
+  to_stage_name varchar(60),
+  from_position int,
+  to_position int,
+  to_kind varchar(8),
+  movement_status varchar(10) CHECK (movement_status IN ('avancou', 'retrocedeu', 'concluiu', 'encerrou')),
+  from_stage_entered_at timestamptz,
+  from_responsible_name varchar(120),
+  to_responsible_name varchar(120),
+  actor_id uuid,
+  actor_name varchar(120),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  legacy_id uuid UNIQUE
+);

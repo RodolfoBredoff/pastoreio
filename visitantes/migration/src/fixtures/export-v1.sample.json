@@ -1,0 +1,269 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-22T13:00:00.123456Z",
+  "source": {
+    "system": "pastoreio",
+    "database": "pequenos_grupos",
+    "serverVersion": "15.10",
+    "transactionReadOnly": true,
+    "transactionIsolation": "repeatable read"
+  },
+  "counts": {
+    "organizations": 1,
+    "users": 3,
+    "workflows": 2,
+    "stages": 5,
+    "visitors": 3,
+    "events": 8,
+    "usersByRole": { "coordinator": 1, "leader": 1, "secretary": 1 },
+    "eventsByType": { "created": 3, "moved": 3, "note": 1, "edited": 1 }
+  },
+  "organizations": [
+    {
+      "id": "6f0c8e2a-1b2c-4d3e-8f40-000000000001",
+      "name": "Igreja Exemplo",
+      "createdAt": "2025-01-10T12:00:00.000000Z"
+    }
+  ],
+  "users": [
+    {
+      "id": "a1a1a1a1-0000-4000-8000-000000000001",
+      "organizationId": "6f0c8e2a-1b2c-4d3e-8f40-000000000001",
+      "name": "Carla Coordenadora",
+      "email": "carla@example.org",
+      "role": "coordinator"
+    },
+    {
+      "id": "a1a1a1a1-0000-4000-8000-000000000002",
+      "organizationId": "6f0c8e2a-1b2c-4d3e-8f40-000000000001",
+      "name": "Lucas Líder",
+      "email": "lucas@example.org",
+      "role": "leader"
+    },
+    {
+      "id": "a1a1a1a1-0000-4000-8000-000000000003",
+      "organizationId": "6f0c8e2a-1b2c-4d3e-8f40-000000000001",
+      "name": "Sara Secretária",
+      "email": "sara@example.org",
+      "role": "secretary"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "b2b2b2b2-0000-4000-8000-000000000001",
+      "organizationId": "6f0c8e2a-1b2c-4d3e-8f40-000000000001",
+      "name": "Visitantes 2026",
+      "archivedAt": null,
+      "createdBy": "a1a1a1a1-0000-4000-8000-000000000001",
+      "createdAt": "2026-01-05T10:00:00.000000Z"
+    },
+    {
+      "id": "b2b2b2b2-0000-4000-8000-000000000002",
+      "organizationId": "6f0c8e2a-1b2c-4d3e-8f40-000000000001",
+      "name": "Retiro de carnaval",
+      "archivedAt": "2026-03-20T18:30:00.500000Z",
+      "createdBy": null,
+      "createdAt": "2026-02-01T09:00:00.000000Z"
+    }
+  ],
+  "stages": [
+    {
+      "id": "c3c3c3c3-0000-4000-8000-000000000001",
+      "workflowId": "b2b2b2b2-0000-4000-8000-000000000001",
+      "name": "Primeira visita",
+      "position": 0,
+      "color": "blue",
+      "expectedDays": 3,
+      "kind": "open",
+      "createdAt": "2026-01-05T10:00:00.000000Z"
+    },
+    {
+      "id": "c3c3c3c3-0000-4000-8000-000000000002",
+      "workflowId": "b2b2b2b2-0000-4000-8000-000000000001",
+      "name": "Contato feito",
+      "position": 1,
+      "color": "yellow",
+      "expectedDays": 7,
+      "kind": "open",
+      "createdAt": "2026-01-05T10:00:00.000000Z"
+    },
+    {
+      "id": "c3c3c3c3-0000-4000-8000-000000000003",
+      "workflowId": "b2b2b2b2-0000-4000-8000-000000000001",
+      "name": "Integrado",
+      "position": 2,
+      "color": "green",
+      "expectedDays": null,
+      "kind": "done",
+      "createdAt": "2026-01-05T10:00:00.000000Z"
+    },
+    {
+      "id": "c3c3c3c3-0000-4000-8000-000000000004",
+      "workflowId": "b2b2b2b2-0000-4000-8000-000000000001",
+      "name": "Desistiu",
+      "position": 3,
+      "color": "red",
+      "expectedDays": null,
+      "kind": "dropped",
+      "createdAt": "2026-01-05T10:00:00.000000Z"
+    },
+    {
+      "id": "c3c3c3c3-0000-4000-8000-000000000005",
+      "workflowId": "b2b2b2b2-0000-4000-8000-000000000002",
+      "name": "Inscritos",
+      "position": 0,
+      "color": "slate",
+      "expectedDays": null,
+      "kind": "open",
+      "createdAt": "2026-02-01T09:00:00.000000Z"
+    }
+  ],
+  "visitors": [
+    {
+      "id": "d4d4d4d4-0000-4000-8000-000000000001",
+      "organizationId": "6f0c8e2a-1b2c-4d3e-8f40-000000000001",
+      "workflowId": "b2b2b2b2-0000-4000-8000-000000000001",
+      "stageId": "c3c3c3c3-0000-4000-8000-000000000002",
+      "groupId": "e5e5e5e5-0000-4000-8000-000000000001",
+      "fullName": "Ana Visitante",
+      "phone": "(11) 90000-0001",
+      "firstVisitDate": "2026-03-01",
+      "invitedBy": "Lucas",
+      "notes": "Gosta de louvor.\nPrefere contato à noite.",
+      "stageEnteredAt": "2026-03-04T21:15:30.250000Z",
+      "createdBy": "a1a1a1a1-0000-4000-8000-000000000002",
+      "createdAt": "2026-03-02T00:10:00.000001Z",
+      "updatedAt": "2026-03-05T11:00:00.000000Z"
+    },
+    {
+      "id": "d4d4d4d4-0000-4000-8000-000000000002",
+      "organizationId": "6f0c8e2a-1b2c-4d3e-8f40-000000000001",
+      "workflowId": "b2b2b2b2-0000-4000-8000-000000000001",
+      "stageId": "c3c3c3c3-0000-4000-8000-000000000003",
+      "groupId": null,
+      "fullName": "Bruno \"Beto\" Visitante",
+      "phone": null,
+      "firstVisitDate": "2026-03-08",
+      "invitedBy": null,
+      "notes": null,
+      "stageEnteredAt": "2026-04-01T12:00:00.000000Z",
+      "createdBy": "a1a1a1a1-0000-4000-8000-000000000001",
+      "createdAt": "2026-03-08T15:00:00.000000Z",
+      "updatedAt": "2026-04-01T12:00:00.000000Z"
+    },
+    {
+      "id": "d4d4d4d4-0000-4000-8000-000000000003",
+      "organizationId": "6f0c8e2a-1b2c-4d3e-8f40-000000000001",
+      "workflowId": "b2b2b2b2-0000-4000-8000-000000000002",
+      "stageId": "c3c3c3c3-0000-4000-8000-000000000005",
+      "groupId": null,
+      "fullName": "Clara Visitante",
+      "phone": "11900000003",
+      "firstVisitDate": "2026-02-10",
+      "invitedBy": "Ministério de jovens",
+      "notes": null,
+      "stageEnteredAt": "2026-02-10T20:00:00.000000Z",
+      "createdBy": null,
+      "createdAt": "2026-02-10T20:00:00.000000Z",
+      "updatedAt": "2026-02-10T20:00:00.000000Z"
+    }
+  ],
+  "events": [
+    {
+      "id": "f6f6f6f6-0000-4000-8000-000000000001",
+      "visitorId": "d4d4d4d4-0000-4000-8000-000000000003",
+      "type": "created",
+      "fromStageId": null,
+      "toStageId": "c3c3c3c3-0000-4000-8000-000000000005",
+      "fromStageName": null,
+      "toStageName": "Inscritos",
+      "note": null,
+      "createdBy": null,
+      "createdAt": "2026-02-10T20:00:00.000000Z"
+    },
+    {
+      "id": "f6f6f6f6-0000-4000-8000-000000000002",
+      "visitorId": "d4d4d4d4-0000-4000-8000-000000000001",
+      "type": "created",
+      "fromStageId": null,
+      "toStageId": "c3c3c3c3-0000-4000-8000-000000000001",
+      "fromStageName": null,
+      "toStageName": "Primeira visita",
+      "note": null,
+      "createdBy": "a1a1a1a1-0000-4000-8000-000000000002",
+      "createdAt": "2026-03-02T00:10:00.000001Z"
+    },
+    {
+      "id": "f6f6f6f6-0000-4000-8000-000000000003",
+      "visitorId": "d4d4d4d4-0000-4000-8000-000000000001",
+      "type": "note",
+      "fromStageId": null,
+      "toStageId": null,
+      "fromStageName": null,
+      "toStageName": null,
+      "note": "Liguei e ela pediu para falar no domingo.",
+      "createdBy": "a1a1a1a1-0000-4000-8000-000000000002",
+      "createdAt": "2026-03-03T19:00:00.000000Z"
+    },
+    {
+      "id": "f6f6f6f6-0000-4000-8000-000000000004",
+      "visitorId": "d4d4d4d4-0000-4000-8000-000000000001",
+      "type": "moved",
+      "fromStageId": "c3c3c3c3-0000-4000-8000-000000000001",
+      "toStageId": "c3c3c3c3-0000-4000-8000-000000000002",
+      "fromStageName": "Primeira visita",
+      "toStageName": "Contato feito",
+      "note": null,
+      "createdBy": "a1a1a1a1-0000-4000-8000-000000000003",
+      "createdAt": "2026-03-04T21:15:30.250000Z"
+    },
+    {
+      "id": "f6f6f6f6-0000-4000-8000-000000000005",
+      "visitorId": "d4d4d4d4-0000-4000-8000-000000000001",
+      "type": "edited",
+      "fromStageId": null,
+      "toStageId": null,
+      "fromStageName": null,
+      "toStageName": null,
+      "note": null,
+      "createdBy": "a1a1a1a1-0000-4000-8000-000000000002",
+      "createdAt": "2026-03-05T11:00:00.000000Z"
+    },
+    {
+      "id": "f6f6f6f6-0000-4000-8000-000000000006",
+      "visitorId": "d4d4d4d4-0000-4000-8000-000000000002",
+      "type": "created",
+      "fromStageId": null,
+      "toStageId": "c3c3c3c3-0000-4000-8000-000000000099",
+      "fromStageName": null,
+      "toStageName": "Etapa excluída",
+      "note": null,
+      "createdBy": "a1a1a1a1-0000-4000-8000-000000000001",
+      "createdAt": "2026-03-08T15:00:00.000000Z"
+    },
+    {
+      "id": "f6f6f6f6-0000-4000-8000-000000000007",
+      "visitorId": "d4d4d4d4-0000-4000-8000-000000000002",
+      "type": "moved",
+      "fromStageId": "c3c3c3c3-0000-4000-8000-000000000099",
+      "toStageId": "c3c3c3c3-0000-4000-8000-000000000001",
+      "fromStageName": "Etapa excluída",
+      "toStageName": "Primeira visita",
+      "note": null,
+      "createdBy": "a1a1a1a1-0000-4000-8000-000000000001",
+      "createdAt": "2026-03-15T10:00:00.000000Z"
+    },
+    {
+      "id": "f6f6f6f6-0000-4000-8000-000000000008",
+      "visitorId": "d4d4d4d4-0000-4000-8000-000000000002",
+      "type": "moved",
+      "fromStageId": "c3c3c3c3-0000-4000-8000-000000000001",
+      "toStageId": "c3c3c3c3-0000-4000-8000-000000000003",
+      "fromStageName": "Primeira visita",
+      "toStageName": "Integrado",
+      "note": null,
+      "createdBy": "a1a1a1a1-0000-4000-8000-000000000001",
+      "createdAt": "2026-04-01T12:00:00.000000Z"
+    }
+  ]
+}

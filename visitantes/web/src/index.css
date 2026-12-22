@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/*
+ * Cores, raio e fonte do Pastoreio (app/globals.css e tailwind.config.ts), para o portal parecer da
+ * mesma família: verde primário, âmbar de destaque e bordas esverdeadas claras.
+ * Sem fontes externas (a CSP só permite a própria origem): Inter se estiver instalada, senão a do sistema.
+ */
+@theme {
+  --color-background: hsl(0 0% 100%);
+  --color-foreground: hsl(160 10% 10%);
+  --color-card: hsl(0 0% 100%);
+  --color-card-foreground: hsl(160 10% 10%);
+  --color-primary: hsl(145 55% 30%);
+  --color-primary-foreground: hsl(0 0% 98%);
+  --color-secondary: hsl(145 20% 94%);
+  --color-secondary-foreground: hsl(145 30% 20%);
+  --color-muted: hsl(145 15% 94%);
+  --color-muted-foreground: hsl(145 10% 46%);
+  --color-accent: hsl(38 92% 50%);
+  --color-accent-foreground: hsl(0 0% 10%);
+  --color-destructive: hsl(0 84.2% 60.2%);
+  --color-destructive-foreground: hsl(0 0% 98%);
+  --color-border: hsl(145 15% 88%);
+  --color-input: hsl(145 15% 88%);
+  --color-ring: hsl(145 55% 30%);
+
+  --radius-sm: calc(0.625rem - 4px);
+  --radius-md: calc(0.625rem - 2px);
+  --radius-lg: 0.625rem;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+
+  /* 1024 px: abaixo disso o menu lateral vira menu inferior (o padrão do Tailwind, escrito aqui de propósito). */
+  --breakpoint-lg: 64rem;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* O Tailwind 4 deixou o cursor padrão nos botões; a v1 (Tailwind 3) usava a mãozinha. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  /* Diálogo modal aberto: a página de trás não rola. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+}

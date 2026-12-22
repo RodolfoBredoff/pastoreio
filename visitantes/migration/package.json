@@ -1,0 +1,23 @@
+{
+  "name": "@visitantes/migration",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Ferramenta_Migração: cópia única dos dados da v1 do Pastoreio para o Sistema_Visitantes",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "migrate:v1": "esbuild src/run.ts --bundle --platform=node --target=node24 --format=esm --external:pg-native \"--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --log-level=warning --outfile=dist/run.mjs && node dist/run.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/dsql-signer": "3.1195.0",
+    "@visitantes/shared": "0.0.0",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@types/pg": "8.23.1",
+    "esbuild": "0.28.2"
+  }
+}
